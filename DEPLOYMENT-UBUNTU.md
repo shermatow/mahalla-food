@@ -4,6 +4,23 @@ Bu loyiha Ubuntu serverga PM2 + nginx bilan joylash uchun tayyorlandi. Telegram 
 
 ## 1. Serverga kerakli paketlarni o'rnating
 
+Eng tez yo'l:
+
+```bash
+git clone https://github.com/shermatow/mahalla-food.git
+cd mahalla-food
+chmod +x deploy/setup-ubuntu.sh deploy/update.sh
+DOMAIN=menu.sizningdomeningiz.uz bash deploy/setup-ubuntu.sh
+```
+
+SSL ni ham avtomatik yoqish uchun:
+
+```bash
+DOMAIN=menu.sizningdomeningiz.uz EMAIL=you@example.com ENABLE_SSL=true bash deploy/setup-ubuntu.sh
+```
+
+Quyida shu script ichida bajariladigan qo'lda qadamlari keltirilgan.
+
 ```bash
 sudo apt update
 sudo apt install -y nginx certbot python3-certbot-nginx curl git
@@ -102,6 +119,15 @@ Natijada:
 BotFather ichida mini app tugmasi ishlatadigan bot uchun yangi `https://` domeningizni kiriting.
 
 ## 9. Update qilish tartibi
+
+Tez update:
+
+```bash
+cd /var/www/mahallafood
+bash deploy/update.sh
+```
+
+Qo'lda update:
 
 ```bash
 cd /var/www/mahallafood
