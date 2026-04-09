@@ -57,7 +57,14 @@ Lotos Telegram Mini App - bu foydalanuvchilarga Telegram orqali ovqat buyurtma b
 - **AOS**: Sahifada scroll qilganda animatsiyalarni qo'shish uchun kutubxona.
 
 ## Joylash (Deployment)
-Loyiha Vercel-da joylash uchun tayyor. GitHub repozitoriyangizni Vercel hisobingizga ulang va joylash jarayonini boshlang.
+Ubuntu serverga joylash uchun tayyorlangan fayllar:
+
+- `.env.example` - production environment o'zgaruvchilari namunasi
+- `ecosystem.config.cjs` - PM2 orqali `server.js` va `bot.js` ni doimiy ishga tushirish uchun
+- `deploy/nginx/mahallafood.conf` - nginx virtual host namunasi
+- `DEPLOYMENT-UBUNTU.md` - qadam-baqadam serverga joylash yo'riqnomasi
+
+Telegram mini app production da faqat `https://` domen bilan ishlaydi.
 
 ## Hissa qo'shish
 Loyihaga hissa qo'shishni xohlasangiz, iltimos, repozitoriyani fork qiling va o'z o'zgartirishlaringizni pull request orqali yuboring.
