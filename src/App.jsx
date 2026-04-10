@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
-import Admin from './components/Admin';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import logo from './assets/mahalla-logo.jpg';
 import { catalogApi } from './api/catalogApi';
 import { defaultCategories, defaultProducts } from '../shared/catalogDefaults.js';
+
+const Admin = lazy(() => import('./components/Admin'));
 
 const translations = {
   uz: {
@@ -139,9 +140,12 @@ const ADMIN_PASSWORD = '@sh&m@';
 const CONTACT_PHONE = '+998942911220';
 
 export default function App() {
+  const cachedCatalog = catalogApi.getCachedCatalog();
+  const initialCategories = cachedCatalog?.categories?.length ? cachedCatalog.categories : [];
+  const initialProducts = cachedCatalog?.products?.length ? cachedCatalog.products : [];
   const [activeView, setActiveView] = useState('menu');
   const [checkoutMode, setCheckoutMode] = useState(false);
-  const [activeTab, setActiveTab] = useState('shashlik');
+  const [activeTab, setActiveTab] = useState(initialCategories[0]?.id || '');
   const [searchTerm, setSearchTerm] = useState('');
   const [showSearchInput, setShowSearchInput] = useState(false);
   const [cart, setCart] = useState({});
@@ -154,8 +158,9 @@ export default function App() {
   const [adminPassword, setAdminPassword] = useState('');
   const [adminError, setAdminError] = useState('');
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
-  const [categories, setCategories] = useState(defaultCategories);
-  const [products, setProducts] = useState(defaultProducts);
+  const [categories, setCategories] = useState(initialCategories);
+  const [products, setProducts] = useState(initialProducts);
+  const [isCatalogLoading, setIsCatalogLoading] = useState(initialProducts.length === 0);
   const t = translations[language];
 
   useEffect(() => {
@@ -176,17 +181,49 @@ export default function App() {
   useEffect(() => {
     let isMounted = true;
 
-    catalogApi.getCatalog()
+    if (initialProducts.length === 0) {
+      setIsCatalogLoading(true);
+    }
+
+    catalogApi.getCatalog({ forceRefresh: true })
       .then((catalog) => {
         if (!isMounted) {
           return;
         }
 
-        setCategories(catalog.categories);
-        setProducts(catalog.products);
+        const nextCategories = Array.isArray(catalog?.categories) && catalog.categories.length > 0
+          ? catalog.categories
+          : defaultCategories;
+        const nextProducts = Array.isArray(catalog?.products) && catalog.products.length > 0
+          ? catalog.products
+          : defaultProducts;
+
+        setCategories(nextCategories);
+        setProducts(nextProducts);
+        setActiveTab((currentTab) => (
+          nextCategories.some((category) => category.id === currentTab)
+            ? currentTab
+            : (nextCategories[0]?.id || '')
+        ));
       })
       .catch((error) => {
+        if (!isMounted) {
+          return;
+        }
+
         console.warn('Could not load categories/products from API', error);
+        setCategories(defaultCategories);
+        setProducts(defaultProducts);
+        setActiveTab((currentTab) => (
+          defaultCategories.some((category) => category.id === currentTab)
+            ? currentTab
+            : (defaultCategories[0]?.id || '')
+        ));
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsCatalogLoading(false);
+        }
       });
 
     return () => {
@@ -299,7 +336,15 @@ export default function App() {
   }, [activeTab, searchTerm, language, products]);
 
   const adminRouteElement = adminLoggedIn ? (
-    <Admin />
+    <Suspense fallback={(
+      <div className="min-h-screen bg-[#f4f5fb] flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md bg-white rounded-[2rem] p-6 shadow-xl text-center text-gray-500">
+          Admin panel yuklanmoqda...
+        </div>
+      </div>
+    )}>
+      <Admin />
+    </Suspense>
   ) : (
       <div className="min-h-screen bg-[#f4f5fb] flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md bg-white rounded-[2rem] p-6 shadow-xl">
@@ -350,6 +395,8 @@ export default function App() {
                     src={logo}
                     alt="Mahalla Food logotipi"
                     className="w-full h-full object-cover"
+                    fetchPriority="high"
+                    decoding="async"
                   />
                 </div>
                 <div>
@@ -438,66 +485,94 @@ export default function App() {
                     />
                   </div>
                 )}
-                <div className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
-                  <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                    {categories.map((category) => (
-                      <button
-                        key={category.id}
-                        onClick={() => setActiveTab(category.id)}
-                        className={`whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition ${activeTab === category.id ? 'bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-[0_10px_20px_rgba(37,99,235,0.22)]' : 'border border-gray-200 bg-gray-50 text-gray-600 hover:bg-white'}`}
-                      >
-                        {category.label[language]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-5 space-y-4">
-                  {filteredProducts.length === 0 ? (
-                    <div className="bg-white rounded-[2rem] p-6 shadow-[0_12px_24px_rgba(15,23,42,0.06)] text-center">
-                      <p className="text-lg font-semibold">{t.noResults}</p>
-                      <p className="text-gray-500 mt-2">{t.noResultsHelp}</p>
+                {isCatalogLoading ? (
+                  <div className="space-y-4">
+                    <div className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
+                      <div className="h-11 rounded-full bg-gray-100 animate-pulse" />
                     </div>
-                  ) : (
-                    filteredProducts.map((product) => (
-                      <div key={product.id} className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] transition hover:-translate-y-0.5">
+                    {[0, 1].map((index) => (
+                      <div key={index} className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
                         <div className="flex gap-3">
-                          <img src={product.img} alt={product.name[language]} className="h-24 w-24 rounded-[1.5rem] object-cover flex-shrink-0" />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between gap-3">
-                              <div>
-                                <h3 className="font-semibold text-[15px] leading-5 text-gray-900">{product.name[language]}</h3>
-                                <p className="mt-2 text-xl font-black text-blue-600">{product.price.toLocaleString()} сум</p>
-                              </div>
-                              <div className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                                {cart[product.id] || 0}
-                              </div>
-                            </div>
-                            <div className="mt-4 flex items-center justify-between gap-3">
-                              <div className="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
-                                <button
-                                  type="button"
-                                  onClick={() => removeFromCart(product.id)}
-                                  className="w-8 h-8 rounded-full bg-white text-base text-gray-600 flex items-center justify-center shadow-sm transition hover:bg-gray-100"
-                                >
-                                  −
-                                </button>
-                                <span className="min-w-[34px] px-2 text-center font-semibold text-sm text-gray-800">{cart[product.id] || 0}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => addToCart(product.id)}
-                                  className="w-8 h-8 rounded-full bg-gradient-to-b from-blue-500 to-blue-600 text-white text-base flex items-center justify-center shadow-[0_8px_16px_rgba(37,99,235,0.25)] transition hover:from-blue-600 hover:to-blue-700"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            </div>
+                          <div className="h-24 w-24 rounded-[1.5rem] bg-gray-100 animate-pulse flex-shrink-0" />
+                          <div className="flex-1 space-y-3">
+                            <div className="h-5 w-3/4 rounded-full bg-gray-100 animate-pulse" />
+                            <div className="h-7 w-1/2 rounded-full bg-gray-100 animate-pulse" />
+                            <div className="h-10 w-32 rounded-full bg-gray-100 animate-pulse" />
                           </div>
                         </div>
                       </div>
-                    ))
-                  )}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <div className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
+                      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                        {categories.map((category) => (
+                          <button
+                            key={category.id}
+                            onClick={() => setActiveTab(category.id)}
+                            className={`whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition ${activeTab === category.id ? 'bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-[0_10px_20px_rgba(37,99,235,0.22)]' : 'border border-gray-200 bg-gray-50 text-gray-600 hover:bg-white'}`}
+                          >
+                            {category.label[language]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-5 space-y-4">
+                      {filteredProducts.length === 0 ? (
+                        <div className="bg-white rounded-[2rem] p-6 shadow-[0_12px_24px_rgba(15,23,42,0.06)] text-center">
+                          <p className="text-lg font-semibold">{t.noResults}</p>
+                          <p className="text-gray-500 mt-2">{t.noResultsHelp}</p>
+                        </div>
+                      ) : (
+                        filteredProducts.map((product) => (
+                          <div key={product.id} className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] transition hover:-translate-y-0.5">
+                            <div className="flex gap-3">
+                              <img
+                                src={product.img}
+                                alt={product.name[language]}
+                                className="h-24 w-24 rounded-[1.5rem] object-cover flex-shrink-0"
+                                loading="lazy"
+                                decoding="async"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-start justify-between gap-3">
+                                  <div>
+                                    <h3 className="font-semibold text-[15px] leading-5 text-gray-900">{product.name[language]}</h3>
+                                    <p className="mt-2 text-xl font-black text-blue-600">{product.price.toLocaleString()} сум</p>
+                                  </div>
+                                  <div className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                                    {cart[product.id] || 0}
+                                  </div>
+                                </div>
+                                <div className="mt-4 flex items-center justify-between gap-3">
+                                  <div className="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]">
+                                    <button
+                                      type="button"
+                                      onClick={() => removeFromCart(product.id)}
+                                      className="w-8 h-8 rounded-full bg-white text-base text-gray-600 flex items-center justify-center shadow-sm transition hover:bg-gray-100"
+                                    >
+                                      −
+                                    </button>
+                                    <span className="min-w-[34px] px-2 text-center font-semibold text-sm text-gray-800">{cart[product.id] || 0}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => addToCart(product.id)}
+                                      className="w-8 h-8 rounded-full bg-gradient-to-b from-blue-500 to-blue-600 text-white text-base flex items-center justify-center shadow-[0_8px_16px_rgba(37,99,235,0.25)] transition hover:from-blue-600 hover:to-blue-700"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </>
+                )}
               </>
             ) : activeView === 'cart' ? (
               <div className="space-y-4">
@@ -531,7 +606,13 @@ export default function App() {
                     {cartItems.map((item) => (
                       <div key={item.id} className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
                         <div className="flex gap-3">
-                          <img src={item.img} alt={item.name[language]} className="w-24 h-24 rounded-[1.5rem] object-cover flex-shrink-0" />
+                          <img
+                            src={item.img}
+                            alt={item.name[language]}
+                            className="w-24 h-24 rounded-[1.5rem] object-cover flex-shrink-0"
+                            loading="lazy"
+                            decoding="async"
+                          />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-3">
                               <div>

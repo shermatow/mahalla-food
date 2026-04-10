@@ -27,7 +27,7 @@ export default function Admin() {
 
   const loadCatalog = async () => {
     try {
-      const catalog = await catalogApi.getCatalog();
+      const catalog = await catalogApi.getCatalog({ forceRefresh: true });
       setCategories(catalog.categories);
       setProducts(catalog.products);
       setErrorMessage('');

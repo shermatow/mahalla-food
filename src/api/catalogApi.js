@@ -1,4 +1,50 @@
 const API_BASE_URL = '/api';
+const CATALOG_CACHE_KEY = 'mahallaFoodCatalogCache';
+const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
+
+function canUseStorage() {
+  return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+}
+
+function readCatalogCache() {
+  if (!canUseStorage()) {
+    return null;
+  }
+
+  try {
+    const rawValue = window.localStorage.getItem(CATALOG_CACHE_KEY);
+
+    if (!rawValue) {
+      return null;
+    }
+
+    const parsedValue = JSON.parse(rawValue);
+
+    if (!parsedValue?.data || !parsedValue?.savedAt) {
+      return null;
+    }
+
+    return parsedValue;
+  } catch (error) {
+    console.warn('Could not read catalog cache', error);
+    return null;
+  }
+}
+
+function writeCatalogCache(data) {
+  if (!canUseStorage()) {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+      data,
+      savedAt: Date.now(),
+    }));
+  } catch (error) {
+    console.warn('Could not write catalog cache', error);
+  }
+}
 
 async function parseResponse(response) {
   if (!response.ok) {
@@ -14,9 +60,35 @@ async function parseResponse(response) {
 }
 
 export const catalogApi = {
-  async getCatalog() {
+  getCachedCatalog() {
+    return readCatalogCache()?.data || null;
+  },
+
+  isCatalogCacheFresh() {
+    const cachedValue = readCatalogCache();
+
+    if (!cachedValue) {
+      return false;
+    }
+
+    return Date.now() - cachedValue.savedAt < CATALOG_CACHE_TTL_MS;
+  },
+
+  async getCatalog(options = {}) {
+    const { forceRefresh = false } = options;
+
+    if (!forceRefresh && this.isCatalogCacheFresh()) {
+      const cachedCatalog = this.getCachedCatalog();
+
+      if (cachedCatalog) {
+        return cachedCatalog;
+      }
+    }
+
     const response = await fetch(`${API_BASE_URL}/catalog`);
-    return parseResponse(response);
+    const catalog = await parseResponse(response);
+    writeCatalogCache(catalog);
+    return catalog;
   },
 
   async createCategory(payload) {
