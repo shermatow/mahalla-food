@@ -12,7 +12,7 @@ module.exports = {
       max_memory_restart: '300M',
       env: {
         NODE_ENV: 'production',
-        API_PORT: 3001,
+        API_PORT: 3010,
       },
     },
     {
@@ -26,7 +26,7 @@ module.exports = {
       watch: false,
       max_memory_restart: '300M',
       env: {
-        NODE_ENV: 'production',
+        NODE_ENV: 'development',
       },
     },
   ],
