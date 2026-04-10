@@ -300,7 +300,8 @@ async function resolveMiniAppUrl() {
   }
 
   const parsedUrl = new URL(configuredMiniAppUrl);
-  const port = Number(parsedUrl.port || 443);
+  const defaultPort = parsedUrl.protocol === 'http:' ? 80 : 443;
+  const port = Number(parsedUrl.port || defaultPort);
 
   tunnel = await localtunnel({
     port,
