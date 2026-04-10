@@ -53,8 +53,8 @@ const Home = () => {
         updateOrder(itemId, newQuantity);
     };
 
-    if (isLoading) return <div>Loading...</div>;
-    if (error) return <div>Error: {error}</div>;
+    if (isLoading) return <div>Yuklanmoqda...</div>;
+    if (error) return <div>Xatolik: {error}</div>;
     return (
         <div className="bg-white dark:bg-gray-900 min-h-[70svh] h-full">
             <SearchBar searchTerm={searchTerm} onSearch={handleSearch} />
@@ -78,7 +78,7 @@ const Home = () => {
                     onClick={() => setIsDrawerOpen(true)}
                     className="fixed uppercase gap-x-2 bottom-0 w-full bg-primary-50 dark:bg-primary-600 px-4 py-4 shadow-lg flex items-center text-white text-center justify-center"
                 >
-                    <CiRead className='text-2xl' /> Перейти к заказу({totalOrderCount})
+                    <CiRead className='text-2xl' /> Buyurtmaga o‘tish ({totalOrderCount})
                 </button>
             )}
 
@@ -91,7 +91,7 @@ const Home = () => {
 
             <Drawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen}>
                 <div className='flex items-center bg-primary-50 text-white px-3 justify-between py-3'>
-                    <h2 className="text-2xl font-bold">Заказы</h2>
+                    <h2 className="text-2xl font-bold">Buyurtmalar</h2>
                     <button onClick={() => setIsDrawerOpen(false)}>
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -115,7 +115,7 @@ const Home = () => {
                         </div>
                         <div className="px-4 py-2">
                             <textarea
-                                placeholder="Комментарий к заказу..."
+                                placeholder="Buyurtma uchun izoh..."
                                 value={orderComment}
                                 onChange={handleCommentChange}
                                 className="w-full py-2 px-3 text-gray-700 bg-white border rounded-md focus:border-primary-50 focus:outline-none focus:ring focus:ring-primary-50 focus:ring-opacity-40"
@@ -125,7 +125,7 @@ const Home = () => {
                                 onClick={() => setIsDrawerOpen(false)}
                                 className="mt-2 w-full bg-yellow-500 text-white px-4 py-2 rounded-md hover:bg-yellow-600 transition-colors duration-300"
                             >
-                                Вы ничего не забыли?
+                                Hech narsani unutmadingizmi?
                             </button>
                         </div>
                         <button
@@ -134,7 +134,7 @@ const Home = () => {
                         >
                             <div className="flex items-center uppercase">
                                 <CiShoppingBasket className='text-2xl mr-2' />
-                                <span>Подтвердить</span>
+                                <span>Tasdiqlash</span>
                             </div>
                             <span className="font-bold">{calculateTotalPrice(menuItems).toLocaleString()} сум</span>
                         </button>
@@ -142,9 +142,9 @@ const Home = () => {
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full p-6 text-center">
                         <CiShoppingBasket className="text-7xl text-gray-300 mb-6" />
-                        <p className="text-2xl font-semibold text-gray-600 mb-4">Ваша корзина пуста</p>
+                        <p className="text-2xl font-semibold text-gray-600 mb-4">Korzinangiz bo‘sh</p>
                         <p className="text-gray-500 mb-8 max-w-md">
-                            В вашей корзине пока ничего нет. Просмотрите товары и добавьте то, что вам понравится!
+                            Korzinangizda hozircha hech narsa yo‘q. Yoqgan mahsulotlaringizni qo‘shing.
                         </p>
                         <button
                             onClick={() => setIsDrawerOpen(false)}
@@ -153,7 +153,7 @@ const Home = () => {
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                             </svg>
-                            <span>Просмотреть товары</span>
+                            <span>Mahsulotlarni ko‘rish</span>
                         </button>
                     </div>
                 )}

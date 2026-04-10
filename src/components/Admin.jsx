@@ -4,7 +4,7 @@ import { catalogApi } from '../api/catalogApi';
 export default function Admin() {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
-  const [newCategory, setNewCategory] = useState('');
+  const [newCategory, setNewCategory] = useState({ uz: '', ru: '' });
   const [newProduct, setNewProduct] = useState({
     nameUz: '',
     nameRu: '',
@@ -18,6 +18,8 @@ export default function Admin() {
   const [editingProductId, setEditingProductId] = useState(null);
   const [activeTab, setActiveTab] = useState('categories');
   const [errorMessage, setErrorMessage] = useState('');
+  const [showCategoryForm, setShowCategoryForm] = useState(false);
+  const [showProductForm, setShowProductForm] = useState(false);
 
   useEffect(() => {
     loadCatalog();
@@ -35,13 +37,14 @@ export default function Admin() {
   };
 
   const addCategory = async () => {
-    if (!newCategory.trim()) return;
+    if (!newCategory.uz.trim() || !newCategory.ru.trim()) return;
 
     try {
       await catalogApi.createCategory({
-        label: { uz: newCategory, ru: newCategory },
+        label: { uz: newCategory.uz.trim(), ru: newCategory.ru.trim() },
       });
-      setNewCategory('');
+      setNewCategory({ uz: '', ru: '' });
+      setShowCategoryForm(false);
       await loadCatalog();
     } catch (error) {
       setErrorMessage('Kategoriyani saqlab bo‘lmadi.');
@@ -76,6 +79,7 @@ export default function Admin() {
 
   const startEditProduct = (prod) => {
     setEditingProductId(prod.id);
+    setShowProductForm(true);
     setNewProduct({
       nameUz: prod.name.uz,
       nameRu: prod.name.ru,
@@ -104,6 +108,7 @@ export default function Admin() {
 
   const cancelProductEdit = () => {
     setEditingProductId(null);
+    setShowProductForm(false);
     setNewProduct({ nameUz: '', nameRu: '', price: '', category: '', image: '' });
   };
 
@@ -121,6 +126,7 @@ export default function Admin() {
         cat: newProduct.category,
         img: newProduct.image,
       });
+      setShowProductForm(false);
       setNewProduct({ nameUz: '', nameRu: '', price: '', category: '', image: '' });
       await loadCatalog();
     } catch (error) {
@@ -149,7 +155,7 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-gray-50 p-2 sm:p-4">
       <div className="max-w-md mx-auto sm:max-w-4xl">
-        <h1 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 text-center">Admin Panel</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 text-center">Admin paneli</h1>
 
         <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
           {errorMessage && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{errorMessage}</p>}
@@ -158,34 +164,60 @@ export default function Admin() {
               onClick={() => setActiveTab('categories')}
               className={`px-4 py-3 sm:py-2 rounded-lg font-semibold text-sm sm:text-base flex-1 sm:flex-none ${activeTab === 'categories' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}
             >
-              Categories
+              Kategoriyalar
             </button>
             <button
               onClick={() => setActiveTab('products')}
               className={`px-4 py-3 sm:py-2 rounded-lg font-semibold text-sm sm:text-base flex-1 sm:flex-none ${activeTab === 'products' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}
             >
-              Products
+              Mahsulotlar
             </button>
           </div>
 
           {activeTab === 'categories' && (
             <div>
-              <h2 className="text-lg sm:text-xl font-semibold mb-4">Manage Categories</h2>
-              <div className="flex flex-col sm:flex-row gap-2 mb-4">
-                <input
-                  type="text"
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  placeholder="New category name"
-                  className="flex-1 border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
-                />
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="text-lg sm:text-xl font-semibold">Kategoriyalarni boshqarish</h2>
                 <button
-                  onClick={addCategory}
+                  onClick={() => setShowCategoryForm((prev) => !prev)}
                   className="bg-blue-600 text-white px-4 py-3 sm:py-2 rounded-lg font-semibold text-base"
                 >
-                  Add
+                  {showCategoryForm ? 'Yopish' : 'Qo‘shish'}
                 </button>
               </div>
+              {showCategoryForm && (
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto_auto] gap-2 mb-4">
+                  <input
+                    type="text"
+                    value={newCategory.uz}
+                    onChange={(e) => setNewCategory((prev) => ({ ...prev, uz: e.target.value }))}
+                    placeholder="Kategoriya nomi (o‘zbekcha)"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
+                  />
+                  <input
+                    type="text"
+                    value={newCategory.ru}
+                    onChange={(e) => setNewCategory((prev) => ({ ...prev, ru: e.target.value }))}
+                    placeholder="Kategoriya nomi (ruscha)"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
+                  />
+                  <button
+                    onClick={addCategory}
+                    className="bg-blue-600 text-white px-4 py-3 sm:py-2 rounded-lg font-semibold text-base"
+                  >
+                    Saqlash
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowCategoryForm(false);
+                      setNewCategory({ uz: '', ru: '' });
+                    }}
+                    className="bg-gray-200 text-gray-700 px-4 py-3 sm:py-2 rounded-lg font-semibold text-base"
+                  >
+                    Bekor qilish
+                  </button>
+                </div>
+              )}
               <div className="space-y-2">
                 {categories.map((cat) => (
                   <div key={cat.id} className="bg-gray-50 p-3 rounded-lg">
@@ -197,14 +229,14 @@ export default function Admin() {
                             value={editCategoryNameUz}
                             onChange={(e) => setEditCategoryNameUz(e.target.value)}
                             className="border border-gray-300 rounded-lg px-3 py-2 text-base"
-                            placeholder="Category name (Uzbek)"
+                            placeholder="Kategoriya nomi (o‘zbekcha)"
                           />
                           <input
                             type="text"
                             value={editCategoryNameRu}
                             onChange={(e) => setEditCategoryNameRu(e.target.value)}
                             className="border border-gray-300 rounded-lg px-3 py-2 text-base"
-                            placeholder="Category name (Russian)"
+                            placeholder="Kategoriya nomi (ruscha)"
                           />
                         </div>
                         <div className="flex gap-2 justify-end">
@@ -212,13 +244,13 @@ export default function Admin() {
                             onClick={cancelCategoryEdit}
                             className="px-3 py-2 rounded-lg border border-gray-300 text-gray-700"
                           >
-                            Cancel
+                            Bekor qilish
                           </button>
                           <button
                             onClick={saveCategoryEdit}
                             className="px-3 py-2 rounded-lg bg-blue-600 text-white"
                           >
-                            Save
+                            Saqlash
                           </button>
                         </div>
                       </div>
@@ -230,13 +262,13 @@ export default function Admin() {
                             onClick={() => startEditCategory(cat)}
                             className="px-3 py-2 rounded-lg bg-yellow-200 text-yellow-900 text-sm sm:text-base"
                           >
-                            Edit
+                            Tahrirlash
                           </button>
                           <button
                             onClick={() => deleteCategory(cat.id)}
                             className="px-3 py-2 rounded-lg text-red-600 hover:text-red-800 text-sm sm:text-base"
                           >
-                            Delete
+                            O‘chirish
                           </button>
                         </div>
                       </div>
@@ -249,65 +281,77 @@ export default function Admin() {
 
           {activeTab === 'products' && (
             <div>
-              <h2 className="text-lg sm:text-xl font-semibold mb-4">Manage Products</h2>
-              <div className="space-y-3 sm:space-y-4 mb-4">
-                <input
-                  type="text"
-                  value={newProduct.nameUz}
-                  onChange={(e) => setNewProduct({...newProduct, nameUz: e.target.value})}
-                  placeholder="Product name (Uzbek)"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
-                />
-                <input
-                  type="text"
-                  value={newProduct.nameRu}
-                  onChange={(e) => setNewProduct({...newProduct, nameRu: e.target.value})}
-                  placeholder="Product name (Russian)"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-base"
-                />
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    value={newProduct.price}
-                    onChange={(e) => setNewProduct({...newProduct, price: e.target.value})}
-                    placeholder="Price"
-                    className="flex-1 border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
-                  />
-                  <select
-                    value={newProduct.category}
-                    onChange={(e) => setNewProduct({...newProduct, category: e.target.value})}
-                    className="flex-1 border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
-                  >
-                    <option value="">Select category</option>
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>{cat.label.uz}</option>
-                    ))}
-                  </select>
-                </div>
-                <input
-                  type="url"
-                  value={newProduct.image}
-                  onChange={(e) => setNewProduct({...newProduct, image: e.target.value})}
-                  placeholder="Image URL"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
-                />
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3 mb-6">
-                <button
-                  onClick={addProduct}
-                  className="flex-1 w-full bg-blue-600 text-white px-4 py-3 sm:py-2 rounded-lg font-semibold text-base"
-                >
-                  {editingProductId ? 'Save Changes' : 'Add Product'}
-                </button>
-                {editingProductId && (
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="text-lg sm:text-xl font-semibold">Mahsulotlarni boshqarish</h2>
+                {!editingProductId && (
                   <button
-                    onClick={cancelProductEdit}
-                    className="flex-1 w-full bg-gray-200 text-gray-700 px-4 py-3 sm:py-2 rounded-lg font-semibold text-base"
+                    onClick={() => setShowProductForm((prev) => !prev)}
+                    className="bg-blue-600 text-white px-4 py-3 sm:py-2 rounded-lg font-semibold text-base"
                   >
-                    Cancel Edit
+                    {showProductForm ? 'Yopish' : 'Qo‘shish'}
                   </button>
                 )}
               </div>
+              {(showProductForm || editingProductId) && (
+                <>
+                  <div className="space-y-3 sm:space-y-4 mb-4">
+                    <input
+                      type="text"
+                      value={newProduct.nameUz}
+                      onChange={(e) => setNewProduct({...newProduct, nameUz: e.target.value})}
+                      placeholder="Mahsulot nomi (o‘zbekcha)"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
+                    />
+                    <input
+                      type="text"
+                      value={newProduct.nameRu}
+                      onChange={(e) => setNewProduct({...newProduct, nameRu: e.target.value})}
+                      placeholder="Mahsulot nomi (ruscha)"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-base"
+                    />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
+                      <input
+                        type="number"
+                        value={newProduct.price}
+                        onChange={(e) => setNewProduct({...newProduct, price: e.target.value})}
+                        placeholder="Narx"
+                        className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
+                      />
+                      <select
+                        value={newProduct.category}
+                        onChange={(e) => setNewProduct({...newProduct, category: e.target.value})}
+                        className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
+                      >
+                        <option value="">Kategoriyani tanlang</option>
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>{cat.label.uz}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <input
+                      type="url"
+                      value={newProduct.image}
+                      onChange={(e) => setNewProduct({...newProduct, image: e.target.value})}
+                      placeholder="Rasm havolasi"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-3 sm:py-2 text-base"
+                    />
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3 mb-6">
+                    <button
+                      onClick={addProduct}
+                      className="flex-1 w-full bg-blue-600 text-white px-4 py-3 sm:py-2 rounded-lg font-semibold text-base"
+                    >
+                      {editingProductId ? 'O‘zgarishlarni saqlash' : 'Mahsulot qo‘shish'}
+                    </button>
+                    <button
+                      onClick={cancelProductEdit}
+                      className="flex-1 w-full bg-gray-200 text-gray-700 px-4 py-3 sm:py-2 rounded-lg font-semibold text-base"
+                    >
+                      {editingProductId ? 'Tahrirlashni bekor qilish' : 'Bekor qilish'}
+                    </button>
+                  </div>
+                </>
+              )}
 
               <div className="space-y-3 sm:space-y-4">
                 {products.map((prod) => (
@@ -318,20 +362,20 @@ export default function Admin() {
                         <h3 className="font-semibold text-sm sm:text-base truncate">{prod.name.uz}</h3>
                         <p className="text-xs sm:text-sm text-gray-600 truncate">{prod.name.ru}</p>
                         <p className="text-blue-600 font-bold text-sm sm:text-base mt-1">{prod.price.toLocaleString()} сум</p>
-                        <p className="text-xs text-gray-500 mt-1">Category: {categories.find(c => c.id === prod.cat)?.label.uz || prod.cat}</p>
+                        <p className="text-xs text-gray-500 mt-1">Kategoriya: {categories.find(c => c.id === prod.cat)?.label.uz || prod.cat}</p>
                       </div>
                       <div className="flex flex-col gap-2 sm:gap-1">
                       <button
                         onClick={() => startEditProduct(prod)}
                         className="text-yellow-700 bg-yellow-100 rounded-lg px-2 py-1 text-sm sm:text-base"
                       >
-                        Edit
+                        Tahrirlash
                       </button>
                       <button
                         onClick={() => deleteProduct(prod.id)}
                         className="text-red-600 hover:text-red-800 rounded-lg px-2 py-1 text-sm sm:text-base"
                       >
-                        Delete
+                        O‘chirish
                       </button>
                     </div>
                     </div>
@@ -343,7 +387,7 @@ export default function Admin() {
         </div>
 
         <div className="text-center">
-          <a href="/" className="text-blue-600 hover:text-blue-800 font-semibold text-base sm:text-lg">← Back to App</a>
+          <a href="/" className="text-blue-600 hover:text-blue-800 font-semibold text-base sm:text-lg">← Ilovaga qaytish</a>
         </div>
       </div>
     </div>
