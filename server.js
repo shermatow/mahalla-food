@@ -3,7 +3,6 @@ import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaultCategories, defaultProducts } from './shared/catalogDefaults.js';
 
 const app = express();
 const port = Number(process.env.API_PORT || 3001);
@@ -16,6 +15,10 @@ const __dirname = path.dirname(__filename);
 const dataDir = path.join(__dirname, 'data');
 const catalogFilePath = path.join(dataDir, 'catalog.json');
 const ordersFilePath = path.join(dataDir, 'orders.json');
+const emptyCatalog = {
+  categories: [],
+  products: [],
+};
 
 app.use(cors(
   frontendOrigin
@@ -48,10 +51,7 @@ async function writeJsonFile(filePath, value) {
 }
 
 async function readCatalog() {
-  return readJsonFile(catalogFilePath, {
-    categories: defaultCategories,
-    products: defaultProducts,
-  });
+  return readJsonFile(catalogFilePath, emptyCatalog);
 }
 
 async function writeCatalog(catalog) {
@@ -227,10 +227,7 @@ app.post('/api/orders', async (request, response) => {
 });
 
 app.listen(port, async () => {
-  await ensureDataFile(catalogFilePath, {
-    categories: defaultCategories,
-    products: defaultProducts,
-  });
+  await ensureDataFile(catalogFilePath, emptyCatalog);
   await ensureDataFile(ordersFilePath, []);
   console.log(`API server ishga tushdi: http://localhost:${port}`);
 });
