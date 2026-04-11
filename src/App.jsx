@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import logo from './assets/mahalla-logo.jpg';
 import { catalogApi } from './api/catalogApi';
-import { defaultCategories, defaultProducts } from '../shared/catalogDefaults.js';
+import LoadingPage from './components/Loading';
 
 const Admin = lazy(() => import('./components/Admin'));
 
@@ -51,6 +51,10 @@ const translations = {
     search: 'Qidiruv',
     noResults: 'Qidiruv bo‘yicha natija topilmadi',
     noResultsHelp: 'Qidiruv uchun boshqa so‘z kiriting yoki tabni almashtiring.',
+    catalogUnavailable: 'Menyu hozircha yuklanmadi',
+    catalogUnavailableHelp: 'Internetni tekshirib, birozdan keyin qayta urinib ko‘ring.',
+    catalogEmpty: 'Menyu hali to‘ldirilmagan',
+    catalogEmptyHelp: 'Mahsulotlar qo‘shilgach shu yerda ko‘rinadi.',
     cartHint: 'Mahsulotlarni tekshirib, keyin buyurtmani yakunlang.',
     clearCart: 'Tozalash',
     subtotal: 'Oraliq jami',
@@ -113,6 +117,10 @@ const translations = {
     search: 'Поиск',
     noResults: 'Поиск не дал результатов',
     noResultsHelp: 'Введите другой запрос или смените категорию.',
+    catalogUnavailable: 'Меню пока не загрузилось',
+    catalogUnavailableHelp: 'Проверьте интернет и попробуйте снова чуть позже.',
+    catalogEmpty: 'Меню пока не заполнено',
+    catalogEmptyHelp: 'Товары появятся здесь после добавления.',
     cartHint: 'Проверьте товары и затем переходите к оформлению заказа.',
     clearCart: 'Очистить',
     subtotal: 'Подытог',
@@ -160,6 +168,7 @@ export default function App() {
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
   const [categories, setCategories] = useState(initialCategories);
   const [products, setProducts] = useState(initialProducts);
+  const [catalogError, setCatalogError] = useState(null);
   const [isCatalogLoading, setIsCatalogLoading] = useState(initialProducts.length === 0);
   const t = translations[language];
 
@@ -191,13 +200,10 @@ export default function App() {
           return;
         }
 
-        const nextCategories = Array.isArray(catalog?.categories) && catalog.categories.length > 0
-          ? catalog.categories
-          : defaultCategories;
-        const nextProducts = Array.isArray(catalog?.products) && catalog.products.length > 0
-          ? catalog.products
-          : defaultProducts;
+        const nextCategories = Array.isArray(catalog?.categories) ? catalog.categories : [];
+        const nextProducts = Array.isArray(catalog?.products) ? catalog.products : [];
 
+        setCatalogError(null);
         setCategories(nextCategories);
         setProducts(nextProducts);
         setActiveTab((currentTab) => (
@@ -212,13 +218,7 @@ export default function App() {
         }
 
         console.warn('Could not load categories/products from API', error);
-        setCategories(defaultCategories);
-        setProducts(defaultProducts);
-        setActiveTab((currentTab) => (
-          defaultCategories.some((category) => category.id === currentTab)
-            ? currentTab
-            : (defaultCategories[0]?.id || '')
-        ));
+        setCatalogError(error);
       })
       .finally(() => {
         if (isMounted) {
@@ -331,9 +331,11 @@ export default function App() {
         return item.name[language].toLowerCase().includes(query);
       }
 
-      return item.cat === activeTab;
+      return !activeTab || item.cat === activeTab;
     });
   }, [activeTab, searchTerm, language, products]);
+
+  const shouldShowInitialLoader = isCatalogLoading && initialProducts.length === 0;
 
   const adminRouteElement = adminLoggedIn ? (
     <Suspense fallback={(
@@ -386,6 +388,7 @@ export default function App() {
     <Routes>
       <Route path="/admin" element={adminRouteElement} />
       <Route path="/" element={
+        shouldShowInitialLoader ? <LoadingPage /> : (
         <div className="max-w-md mx-auto min-h-screen bg-[#f4f5fb] pb-28 text-gray-900 font-sans">
           <header className="bg-white p-4 sticky top-0 z-40 border-b border-gray-200 shadow-sm">
             <div className="flex items-center justify-between gap-3">
@@ -505,22 +508,29 @@ export default function App() {
                   </div>
                 ) : (
                   <>
-                    <div className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
-                      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                        {categories.map((category) => (
-                          <button
-                            key={category.id}
-                            onClick={() => setActiveTab(category.id)}
-                            className={`whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition ${activeTab === category.id ? 'bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-[0_10px_20px_rgba(37,99,235,0.22)]' : 'border border-gray-200 bg-gray-50 text-gray-600 hover:bg-white'}`}
-                          >
-                            {category.label[language]}
-                          </button>
-                        ))}
+                    {categories.length > 0 && (
+                      <div className="bg-white rounded-[2rem] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
+                        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                          {categories.map((category) => (
+                            <button
+                              key={category.id}
+                              onClick={() => setActiveTab(category.id)}
+                              className={`whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition ${activeTab === category.id ? 'bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-[0_10px_20px_rgba(37,99,235,0.22)]' : 'border border-gray-200 bg-gray-50 text-gray-600 hover:bg-white'}`}
+                            >
+                              {category.label[language]}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     <div className="mt-5 space-y-4">
-                      {filteredProducts.length === 0 ? (
+                      {products.length === 0 ? (
+                        <div className="bg-white rounded-[2rem] p-6 shadow-[0_12px_24px_rgba(15,23,42,0.06)] text-center">
+                          <p className="text-lg font-semibold">{catalogError ? t.catalogUnavailable : t.catalogEmpty}</p>
+                          <p className="text-gray-500 mt-2">{catalogError ? t.catalogUnavailableHelp : t.catalogEmptyHelp}</p>
+                        </div>
+                      ) : filteredProducts.length === 0 ? (
                         <div className="bg-white rounded-[2rem] p-6 shadow-[0_12px_24px_rgba(15,23,42,0.06)] text-center">
                           <p className="text-lg font-semibold">{t.noResults}</p>
                           <p className="text-gray-500 mt-2">{t.noResultsHelp}</p>
@@ -850,7 +860,7 @@ export default function App() {
             </div>
           </footer>
         </div>
-      } />
+        )} />
     </Routes>
   );
 }
